@@ -115,6 +115,13 @@ select.cell{cursor:pointer}
 .circ text{font-family:var(--sans);fill:var(--ink)}
 .circ .dl{font:500 13px var(--sans)}
 .leg{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hab{padding:6px 0 10px;border-bottom:1px solid var(--line)}.hab .leg{border-bottom:0}
+.hcfg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--soft);padding-left:32px}
+.hcfg input.cell{width:64px;font-size:14px}.hcfg input.cell.n{width:56px}.hcfg select.cell{width:auto;font-size:14px;border-bottom:1px dashed var(--rule)}
+.hwk{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 0 32px}.hwk span{font-size:12px;border:1px solid var(--line);border-radius:12px;padding:2px 8px}.hwk span.ok{background:var(--pink);border-color:var(--pinkd)}
+.qn{width:34px!important;text-align:center!important;border:1.5px solid var(--ink)!important;border-radius:8px;padding:2px!important;font-size:13px!important}
+#qpop{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;background:var(--paper);border:2px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:280px}
+#qpop[hidden]{display:none}.qrow{display:flex;gap:8px;align-items:center}#qpV{width:110px;font-size:20px;border:0;border-bottom:2px solid var(--ink);background:transparent;outline:none;padding:4px}
 .dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);padding:0;cursor:pointer;display:block;margin:0 auto}.dot:hover{transform:scale(1.12)}
 .leg>i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink)}
 .leg .bar{grid-column:2/4;margin-top:0}
@@ -144,6 +151,7 @@ select.cell{cursor:pointer}
 <div class="sub" id="sub"></div>
 <div id="view"></div>
 <div class="foot"><button class="btn" id="prev">&#8249; anterior</button><span id="lbl"></span><button class="btn" id="next">pr&oacute;xima &#8250;</button></div>
+<div id="qpop" hidden><b id="qpT"></b><div class="qrow"><input id="qpV" inputmode="decimal" placeholder="0" aria-label="Quantidade"><span id="qpU"></span></div><div class="qrow"><button class="btn" data-qp="save">Salvar</button><button class="btn" data-qp="clear">Limpar</button><button class="btn" data-qp="close">Cancelar</button></div></div>
 <div class="syncbar"><span id="sync">Salvo só neste aparelho</span><button class="btn" id="loginBtn" hidden>Entrar com Google</button><button class="btn" id="logoutBtn" hidden>Sair</button></div>
 </main>
 </div>
@@ -152,7 +160,7 @@ select.cell{cursor:pointer}
 const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MID=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 MES[-1]='dezembro 2026';MID[-1]='dez26';
-const TEST=new Date()<new Date(2027,0,1);
+const TEST=false;
 const ym=m=>m<0?'2026-12':'2027-'+pad(m+1);
 const DS=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
 const INI=['S','T','Q','Q','S','S','D'];
@@ -194,8 +202,10 @@ async function push(){if(!SY){dirty=true;return}if(busy){dirty=true;return}busy=
 for(const id in D){if(D[id]===last[id])continue;const t=Date.now();S._dt[id]=t;try{await SY.doc(id).set({json:D[id],t});last[id]=D[id];S._dt[id]=t}catch(e){ok=false;if(e&&e.code==='quota_exceeded'){status('err');break}}}
 saveLocal();busy=false;if(dirty){dirty=false;push()}else status(ok?'ok':'offline')}
 function save(){saveLocal();clearTimeout(pushT);if(SY)status('saving');pushT=setTimeout(push,1200)}
+let QK='';
+function openQ(k,m,i,d){QK=k;const p=document.getElementById('qpop');document.getElementById('qpT').textContent=(ctn(m,i)||'Hábito '+(i+1))+' · '+d+' de '+MES[m];document.getElementById('qpU').textContent=hUnit(m,i);const v=document.getElementById('qpV');v.value=S.f[k]&&S.f[k]!==true?S.f[k]:'';p.hidden=false;v.focus();v.select()}
 const editing=()=>/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||'');
-if(new Date()>=new Date(2027,0,1)&&!S.testPurged){for(const k of Object.keys(S.f)){const d=(k.match(/20\d\d-\d\d-\d\d/)||[])[0];if(k.includes('--1')||(d&&d<'2026-12-28'))delete S.f[k]}S.led=S.led.filter(e=>e.date>='2027');S.testPurged=true;save()}
+if(!S.testPurged){for(const k of Object.keys(S.f)){const d=(k.match(/20\d\d-\d\d-\d\d/)||[])[0];if(k.includes('--1')||(d&&d<'2026-12-28'))delete S.f[k]}S.led=S.led.filter(e=>e.date>='2027');S.testPurged=true;save()}
 const F=k=>S.f[k]??'';
 
 /* semanas: segunda a domingo, mes definido pela quinta-feira */
@@ -298,20 +308,36 @@ function dayBox(d,r){const k=iso(d);return `<div class="day"><div class="dh"><sp
 const pWkL=w=>pg(wkTitle(w),'semana '+w.n,`<div class="days">${w.days.slice(0,5).map(d=>dayBox(d,4)).join('')}<div class="we">${w.days.slice(5).map(d=>dayBox(d,4)).join('')}</div></div>`);
 function pWkR(w){const k0=iso(w.s),hs=[...Array(8).keys()].map(i=>[i,hname(w.m,i)]).filter(x=>x[1]);const ds=w.days.map(iso),list=S.led.filter(e=>ds.includes(e.date)),tot=list.filter(e=>e.tipo!=='vale').reduce((a,e)=>a+num(e.v),0),t=iso(new Date());
 return pg('Anotações','',blk('Prioridades da semana',[1,2,3].map(i=>chk(`wp-${k0}-${i}`)).join(''))+blk('Notas',ln('wn-'+k0,11))
-+blk('Hábitos da semana',`<table class="ht"><tr><th></th>${INI.map(x=>`<th>${x}</th>`).join('')}</tr>${[0,1,2,3,4].map(i=>`<tr><td>${esc(ctn(w.m,i)||'hábito '+(i+1))}</td>${ds.map(d=>{const mi=d<'2027'?-1:+d.slice(5,7)-1,k=`ct-${mi}-${i}-${+d.slice(8)}`;return `<td><button class="dot" data-ct="${k}" style="background:${S.f[k]?CC[i]:'transparent'}" aria-label="${esc(ctn(w.m,i)||'hábito '+(i+1))}, ${d.slice(8)}/${d.slice(5,7)}"></button></td>`}).join('')}</tr>`).join('')}</table><p class="hint">Edite os nomes em ${go(MID[w.m]+'-habitos','Hábitos do mês')}.</p>`)+blk('Gastos da semana',ledForm(ds.filter(d=>d>=(w.m<0?'2026-12':'2027')),ds.includes(t)?t:ds.find(d=>d>=(w.m<0?'2026-12':'2027')))+ledTable(list),list.length?'total sem vale '+brl(tot):''))}
++blk('Hábitos da semana',`<table class="ht"><tr><th></th>${INI.map(x=>`<th>${x}</th>`).join('')}<th>Total</th></tr>${[0,1,2,3,4].map(i=>{const wm=w.m<0?0:w.m,nm=esc(ctn(wm,i)||'hábito '+(i+1)),wg=hWkGoal(wm,i),v=hWeekSum(w,i);return `<tr><td>${nm}</td>${ds.map(d=>{if(d<'2027')return '<td></td>';const k=dkey(d,i),mi=+d.slice(5,7)-1,q=qv(S.f[k]);return `<td>${hDias(mi,i)?`<button class="dot" data-ct="${k}" data-h="${mi}|${i}|${+d.slice(8)}" style="background:${q>0?CC[i]:'transparent'}" aria-label="${nm}, ${d.slice(8)}/${d.slice(5,7)}"></button>`:`<input class="cell n qn" data-k="${k}" value="${q?esc(fq(q)):''}" placeholder="·" inputmode="decimal" style="background:${q>0?CC[i]:'transparent'}" aria-label="${nm}, ${d.slice(8)}/${d.slice(5,7)}">`}</td>`}).join('')}<td class="r ${wg&&v>=wg?'pos':''}" style="white-space:nowrap">${fq(v)}${wg?'/'+fq(wg):''} ${esc(wg?hUnit(wm,i):un(hUnit(wm,i),v))}</td></tr>`}).join('')}</table><p class="hint">Edite nomes e metas em ${go(MID[w.m<0?0:w.m]+'-habitos','Hábitos do mês')}.</p>`)+blk('Gastos da semana',ledForm(ds.filter(d=>d>='2027'),ds.includes(t)?t:ds.find(d=>d>='2027'))+ledTable(list),list.length?'total sem vale '+brl(tot):''))}
 /* tracker circular */
 const CC=['#f4c2cf','#bcd6ee','#f8e3a3','#c5e3c6','#d6c6ec'],CCN=['Rosa','Azul','Amarelo','Verde','Roxo'];
+const nd=m=>new Date(2027,m+1,0).getDate();
+const hc=(k,m,i)=>F(`${k}-${m}-${i}`)!==''?F(`${k}-${m}-${i}`):(m>0?hc(k,m-1,i):'');
+const hUnit=(m,i)=>String(hc('ctu',m,i)||'').trim()||'dias';
+const hDias=(m,i)=>hUnit(m,i)==='dias';
+const hPer=(m,i)=>hc('ctp',m,i)||'semana';
+const hGoal=(m,i)=>num(hc('ctg',m,i));
+const hMesGoal=(m,i)=>{const g=hGoal(m,i);if(!g)return hDias(m,i)?nd(m):0;return hPer(m,i)==='mes'?g:g*4};
+const hWkGoal=(m,i)=>{const g=hGoal(m,i);return !g?0:hPer(m,i)==='semana'?g:g/4};
+const qv=v=>v===true?1:num(v);
+const un=(u,v)=>u==='dias'&&v===1?'dia':u;
+const fq=n=>Number.isInteger(n)?String(n):n.toFixed(1).replace('.',',');
+const dkey=(s,i)=>`ct-${+s.slice(5,7)-1}-${i}-${+s.slice(8)}`;
+const hMonthSum=(m,i)=>{let t=0;for(let d=1;d<=nd(m);d++)t+=qv(S.f[`ct-${m}-${i}-${d}`]);return t};
+const hWeekSum=(w,i)=>w.days.map(iso).filter(d=>d>='2027').reduce((a,d)=>a+qv(S.f[dkey(d,i)]),0);
 const ctn=(m,i)=>F(`ctn-${m}-${i}`)||(m>0?ctn(m-1,i):'');
 function pCirc(m,T){const n=new Date(2027,m+1,0).getDate(),cx=300,cy=300,r0=118,w=28,R=r0+5*w,st=-90,step=300/31;
 const P=(r,a)=>{const t=a*Math.PI/180;return (cx+r*Math.cos(t)).toFixed(1)+' '+(cy+r*Math.sin(t)).toFixed(1)};
 let s='';for(let i=0;i<5;i++){const r2=R-i*w,r1=r2-w;for(let d=0;d<n;d++){const a1=st+d*step,a2=a1+step,k=`ct-${m}-${i}-${d+1}`;
-s+=`<path data-ct="${k}" stroke="#4b4038" stroke-width=".7" d="M${P(r2,a1)} A${r2} ${r2} 0 0 1 ${P(r2,a2)} L${P(r1,a2)} A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z" fill="${S.f[k]?CC[i]:'rgba(255,255,255,.35)'}"><title>${esc(ctn(m,i)||'Hábito '+(i+1))}, dia ${d+1}</title></path>`}
+s+=`<path data-ct="${k}" data-h="${m}|${i}|${d+1}" stroke="#4b4038" stroke-width=".7" d="M${P(r2,a1)} A${r2} ${r2} 0 0 1 ${P(r2,a2)} L${P(r1,a2)} A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z" fill="${qv(S.f[k])>0?CC[i]:'rgba(255,255,255,.35)'}"><title>${esc(ctn(m,i)||'Hábito '+(i+1))}, dia ${d+1}${!hDias(m,i)&&qv(S.f[k])?': '+fq(qv(S.f[k]))+' '+esc(hUnit(m,i)):''}</title></path>`}
 const x0=Math.max(18,cx-1.732*r1);s+=`<line x1="${x0.toFixed(1)}" y1="${cy-r1}" x2="${cx}" y2="${cy-r1}" stroke="#4b4038" stroke-width=".8"/><circle cx="${(x0+8).toFixed(1)}" cy="${cy-r1-9}" r="5" fill="${CC[i]}" stroke="#4b4038" stroke-width=".5"/><text x="${(x0+18).toFixed(1)}" y="${cy-r1-5}" font-size="13">${esc(ctn(m,i)||'hábito '+(i+1))}</text>`}
 for(let d=0;d<n;d++){const a=st+(d+.5)*step,[x,y]=P(R+16,a).split(' ');s+=`<text class="dl" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(a+90).toFixed(1)} ${x} ${y})">${d+1}</text>`}
-return pg(T||'Tracker circular',MES[m],`<svg class="circ" viewBox="0 0 600 600" role="img" aria-label="Tracker circular de ${MES[m]}">${s}</svg><p class="note">Toque no quadradinho do dia para colorir. Toque de novo para limpar.</p>`)}
-function legHab(m){const n=new Date(2027,m+1,0).getDate();
-return blk('Meus 5 hábitos',[0,1,2,3,4].map(i=>{let k=0;for(let d=1;d<=n;d++)if(S.f[`ct-${m}-${i}-${d}`])k++;
-return `<div class="leg"><i style="background:${CC[i]}" title="${CCN[i]}"></i><input class="line" data-k="ctn-${m}-${i}" value="${esc(F(`ctn-${m}-${i}`))}" placeholder="${esc(m>0?ctn(m-1,i):'')||'hábito '+(i+1)}"><span>${k} de ${n} dias</span><div class="bar"><i style="width:${k/n*100}%;background:${CC[i]};filter:saturate(1.6) brightness(.92)"></i></div></div>`}).join('')+'<p class="hint">Os nomes passam para o mês seguinte automaticamente. As marcações aparecem também nas semanas e na aba Tracker circular.</p>')}
+return pg(T||'Hábitos anuais',MES[m],`<svg class="circ" viewBox="0 0 600 600" role="img" aria-label="Hábitos de ${MES[m]}">${s}</svg><p class="note">Toque no dia para marcar. Hábitos contados em dias pintam com um toque; os outros pedem a quantidade (ex: 5 km).</p>`)}
+function legHab(m){const W=weeksOf(m);
+return blk('Meus 5 hábitos',[0,1,2,3,4].map(i=>{const u=hUnit(m,i),sum=hMonthSum(m,i),g=hMesGoal(m,i),wg=hWkGoal(m,i),pc=g?Math.min(sum/g*100,100):0,per=hPer(m,i);
+return `<div class="hab"><div class="leg"><i style="background:${CC[i]}" title="${CCN[i]}"></i><input class="line rr" data-k="ctn-${m}-${i}" value="${esc(F(`ctn-${m}-${i}`))}" placeholder="${esc(m>0?ctn(m-1,i):'')||'hábito '+(i+1)}"><span>${fq(sum)}${g?' de '+fq(g):''} ${esc(g?u:un(u,sum))}${g&&sum>=g?' · meta batida':''}</span><div class="bar"><i style="width:${pc}%;background:${CC[i]};filter:saturate(1.6) brightness(.92)"></i></div></div>
+<div class="hcfg"><span>Meta</span><input class="cell n" data-k="ctg-${m}-${i}" value="${esc(F(`ctg-${m}-${i}`))}" placeholder="${esc(m>0?hc('ctg',m-1,i):'')||'0'}"><input class="cell rr" data-k="ctu-${m}-${i}" value="${esc(F(`ctu-${m}-${i}`))}" placeholder="${esc(m>0?hc('ctu',m-1,i):'')||'dias'}"><span>por</span><select class="cell" data-k="ctp-${m}-${i}"><option value="semana" ${per==='semana'?'selected':''}>semana</option><option value="mes" ${per==='mes'?'selected':''}>mês</option></select></div>
+${wg?`<div class="hwk">${W.map(w=>{const v=hWeekSum(w,i);return `<span class="${v>=wg?'ok':''}">S${w.n} ${fq(v)}/${fq(wg)}</span>`}).join('')}</div>`:''}</div>`}).join('')+'<p class="hint">Meta por semana: a meta do mês é 4 vezes a semanal (ex: 15 km por semana = 60 km no mês). Deixe a unidade como "dias" para hábitos de marcar com um toque. Nomes e metas passam para o mês seguinte automaticamente.</p>')}
 const pCircR=m=>pg('Meus 5 hábitos','',legHab(m)+blk('Anotações',ln('ctnota-'+m,10)));
 
 const pNotas=()=>pg('Notas','',ln('notas-1',24));
@@ -327,7 +353,7 @@ P('notas','notas','Notas',pNotas,pNotas2);
 
 let cur=0;const $=id=>document.getElementById(id);
 function render(keep){const s=SP[cur],y=window.scrollY;
-$('tabs').innerHTML='<div class="grp">Início</div>'+[['capa','Capa'],['objetivos','Objetivos'],['calendario','Calendário']].map(([i,t])=>`<button class="tab ${s.id===i?'on':''}" data-go="${i}">${t}</button>`).join('')+`<div class="grp">Finanças</div><button class="tab ${s.sec==='fin'?'on':''}" data-go="fin-base">Finanças</button><div class="grp">Meses</div>`+(TEST?`<button class="tab ${s.sec==='m-1'?'on':''}" data-go="dez26">Dez/26 (teste)</button>`:'')+MES.map((n,m)=>`<button class="tab ${s.sec==='m'+m?'on':''}" data-go="${MID[m]}" style="text-transform:capitalize">${n}</button>`).join('')+`<button class="tab ${s.sec==='tracker'?'on':''}" data-go="tracker-${MID[Math.max(0,new Date().getFullYear()===2027?new Date().getMonth():0)]}">Tracker circular</button><div class="grp">Livre</div><button class="tab ${s.sec==='notas'?'on':''}" data-go="notas">Notas</button>`;
+$('tabs').innerHTML='<div class="grp">Início</div>'+[['capa','Capa'],['objetivos','Objetivos'],['calendario','Calendário']].map(([i,t])=>`<button class="tab ${s.id===i?'on':''}" data-go="${i}">${t}</button>`).join('')+`<div class="grp">Finanças</div><button class="tab ${s.sec==='fin'?'on':''}" data-go="fin-base">Finanças</button><div class="grp">Meses</div>`+(TEST?`<button class="tab ${s.sec==='m-1'?'on':''}" data-go="dez26">Dez/26 (teste)</button>`:'')+MES.map((n,m)=>`<button class="tab ${s.sec==='m'+m?'on':''}" data-go="${MID[m]}" style="text-transform:capitalize">${n}</button>`).join('')+`<button class="tab ${s.sec==='tracker'?'on':''}" data-go="tracker-${MID[Math.max(0,new Date().getFullYear()===2027?new Date().getMonth():0)]}">Hábitos anuais</button><div class="grp">Livre</div><button class="tab ${s.sec==='notas'?'on':''}" data-go="notas">Notas</button>`;
 const sib=s.sec==='inicio'||s.sec==='notas'?[]:SP.filter(x=>x.sec===s.sec);$('sub').innerHTML=(s.m===-1?'<span class="chip" style="background:var(--ink);color:var(--paper);cursor:default">Mês de teste: será apagado em 01/01/2027</span>':'')+sib.map(x=>`<button class="chip ${x===s?'on':''}" data-go="${x.id}">${x.name}</button>`).join('');
 $('view').innerHTML=`<div class="spread"><section class="page L">${s.L()}</section><section class="page R">${s.R()}</section></div>`;
 $('lbl').textContent=(s.m!=null?MES[s.m]+' · ':'')+s.name;$('prev').disabled=cur===0;$('next').disabled=cur===SP.length-1;
@@ -340,8 +366,9 @@ document.addEventListener('input',e=>{const t=e.target;
 if(t.dataset.k){S.f[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;save()}
 else if(t.dataset.l){const[p,i,f]=t.dataset.l.split('|');if(p==='cards'){const old=S.cards[i];S.cards[i]=t.value;}else arr(p)[i][f]=t.value;save()}});
 document.addEventListener('change',e=>{const t=e.target;
-if(t.id==='impFile'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||!v.f||!Array.isArray(v.led))throw 0;if(!confirm('Substituir os dados atuais pelos do backup?'))return;const dt=S._dt;S=v;S._dt={};for(const k in dt)S._dt[k]=0;for(const k in last)delete last[k];save();render(true);alert('Backup restaurado.')}catch(x){alert('Arquivo de backup inválido.')}};r.readAsText(t.files[0]);t.value='';return}if(t.classList.contains('n')||t.dataset.l||t.tagName==='SELECT'&&t.dataset.k||t.type==='checkbox'&&SP[cur].sec!=='inicio')render(true)});
-document.addEventListener('click',e=>{const c=e.target.closest('[data-ct]');if(c){const k=c.dataset.ct;S.f[k]=!S.f[k];save();render(true);return}
+if(t.id==='impFile'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||!v.f||!Array.isArray(v.led))throw 0;if(!confirm('Substituir os dados atuais pelos do backup?'))return;const dt=S._dt;S=v;S._dt={};for(const k in dt)S._dt[k]=0;for(const k in last)delete last[k];save();render(true);alert('Backup restaurado.')}catch(x){alert('Arquivo de backup inválido.')}};r.readAsText(t.files[0]);t.value='';return}if(t.classList.contains('n')||t.classList.contains('rr')||t.dataset.l||t.tagName==='SELECT'&&t.dataset.k||t.type==='checkbox'&&SP[cur].sec!=='inicio')render(true)});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-ct]');if(c){const k=c.dataset.ct,[hm,hi,hd]=c.dataset.h.split('|').map(Number);if(hDias(hm,hi)){if(qv(S.f[k]))delete S.f[k];else S.f[k]=true;save();render(true)}else openQ(k,hm,hi,hd);return}
+const qb=e.target.closest('[data-qp]');if(qb){const a=qb.dataset.qp,v=document.getElementById('qpV').value;if(a==='save'){if(num(v))S.f[QK]=v;else delete S.f[QK];save();render(true)}if(a==='clear'){delete S.f[QK];save();render(true)}document.getElementById('qpop').hidden=true;return}
 const t=e.target.closest('[data-exp],[data-go],[data-add],[data-del],[data-addled],[data-delled]');if(!t)return;
 if(t.dataset.go){e.preventDefault();goTo(t.dataset.go);return}
 if(t.dataset.exp!=null){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='planner-2027-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();return}
@@ -351,7 +378,7 @@ if(t.dataset.delled){S.led=S.led.filter(x=>x.id!==t.dataset.delled);save();rende
 if(t.dataset.addled!=null){const f=t.closest('.ledform'),v=f.querySelector('.lf-v').value;if(!num(v)){f.querySelector('.lf-v').focus();return}
 S.led.push({id:nid(),date:f.querySelector('.lf-d').value,n:f.querySelector('.lf-n').value||f.querySelector('.lf-c').value,cat:f.querySelector('.lf-c').value,tipo:f.querySelector('.lf-t').value,v});save();render(true)}});
 $('prev').onclick=()=>{if(cur>0){cur--;render()}};$('next').onclick=()=>{if(cur<SP.length-1){cur++;render()}};
-document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
+document.addEventListener('keydown',e=>{if(document.activeElement&&document.activeElement.id==='qpV'){if(e.key==='Enter')document.querySelector('[data-qp=save]').click();if(e.key==='Escape')document.getElementById('qpop').hidden=true;return}if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
 window.addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(id&&id!==SP[cur].id)goTo(id)});
 const h=location.hash.slice(1),hi=SP.findIndex(x=>x.id===h);cur=hi>=0?hi:0;render();
 document.addEventListener('focusout',()=>{if(pend)setTimeout(()=>{if(pend&&!editing()){pend=false;render(true)}},80)});
