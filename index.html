@@ -115,6 +115,7 @@ select.cell{cursor:pointer}
 .circ text{font-family:var(--sans);fill:var(--ink)}
 .circ .dl{font:500 13px var(--sans)}
 .leg{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);padding:0;cursor:pointer;display:block;margin:0 auto}.dot:hover{transform:scale(1.12)}
 .leg>i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink)}
 .leg .bar{grid-column:2/4;margin-top:0}
 @media(max-width:900px){
@@ -288,9 +289,7 @@ return pg('Crédito, vale e aportes','',blk('Compras no crédito',cr.length?`<ta
 +blk('Vale',`<table class="t"><tr><td>Vale do mês</td><td class="r">${brl(rv(m,'vale'))}</td></tr><tr><td>Gasto no vale</td><td class="r">${brl(sumT(m,'vale'))}</td></tr><tr class="tot"><td>Restante</td><td class="r ${cls(valeR(m))}">${brl(valeR(m))}</td></tr></table>`)
 +blk('Aportes nos cofrinhos',S.metas.length?`<table class="t"><tr><th>Cofrinho</th><th class="r">Aporte deste mês</th><th class="r">Total no cofrinho</th></tr>${S.metas.map(x=>`<tr><td>${esc(x.d)}</td><td>${inp(`ap-${m}-${x.id}`,'0,00','n')}</td><td class="r">${brl(poup(x))}</td></tr>`).join('')}<tr class="tot"><td>Total aportado</td><td class="r">${brl(aport(m))}</td><td></td></tr></table><p class="hint">Digite quanto guardou neste mês. O valor soma no cofrinho e sai do saldo.</p>`:`<p class="hint">Nenhum cofrinho criado. Crie em ${go('fin-faturas','Faturas e cofrinhos ›')}</p>`)
 +`<div class="kpis" style="grid-template-columns:1fr 1fr"><div class="kpi"><span>Saldo</span><b class="${cls(saldo(m))}">${brl(saldo(m))}</b></div><div class="kpi"><span>Saldo após aportes</span><b class="${cls(saldoF(m))}">${brl(saldoF(m))}</b></div></div><p class="note">${m<0?'Mês de teste: nada passa para janeiro.':'O saldo após aportes vira a sobra de '+nx+'.'}</p>`)}
-function pHab(m){const n=new Date(2027,m+1,0).getDate();let h=`<tr><th style="text-align:left">Hábito</th>${[...Array(n)].map((_,i)=>`<th>${i+1}<br>${INI[(new Date(2027,m,i+1).getDay()+6)%7]}</th>`).join('')}<th>%</th></tr>`;
-for(let i=0;i<8;i++){let k=0;const cells=[...Array(n)].map((_,d)=>{const key=`h-${ym(m)}-${pad(d+1)}-${i}`;if(S.f[key])k++;return `<td><input type="checkbox" data-k="${key}" ${S.f[key]?'checked':''}></td>`}).join('');h+=`<tr><td><input class="line" data-k="hn-${m}-${i}" value="${esc(F(`hn-${m}-${i}`))}" placeholder="${esc(m>0?hname(m-1,i):'')||'hábito '+(i+1)}"></td>${cells}<td>${Math.round(k/n*100)}</td></tr>`}
-return pg('Hábitos',MES[m],blk('Tracker do mês',`<div class="scroll"><table class="ht">${h}</table></div><p class="hint">Os nomes passam para o mês seguinte automaticamente. As marcações aparecem também nas páginas semanais.</p>`)+blk('Anotações sobre os hábitos',ln('hnota-'+m,6)))}
+const pHab=m=>pCirc(m,'Hábitos do mês')+legHab(m);
 const pRev=m=>pg('Revisão do mês','',blk('Como foi o mês',`<select class="cell" data-k="nota-${m}" style="border-bottom:1px solid var(--line)">${['','1 · difícil','2','3 · ok','4','5 · ótimo'].map(o=>`<option ${F('nota-'+m)===o?'selected':''}>${o}</option>`).join('')}</select>`)+blk('O que funcionou',ln('rv1-'+m,4))+blk('O que quero ajustar',ln('rv2-'+m,4))+blk('Financeiro',`<p>Saldo final do mês: <b class="${cls(saldoF(m))}">${brl(saldoF(m))}</b></p>`+ln('rv3-'+m,3))+blk('Gratidão',ln('rv4-'+m,3)));
 
 /* semana */
@@ -299,21 +298,21 @@ function dayBox(d,r){const k=iso(d);return `<div class="day"><div class="dh"><sp
 const pWkL=w=>pg(wkTitle(w),'semana '+w.n,`<div class="days">${w.days.slice(0,5).map(d=>dayBox(d,4)).join('')}<div class="we">${w.days.slice(5).map(d=>dayBox(d,4)).join('')}</div></div>`);
 function pWkR(w){const k0=iso(w.s),hs=[...Array(8).keys()].map(i=>[i,hname(w.m,i)]).filter(x=>x[1]);const ds=w.days.map(iso),list=S.led.filter(e=>ds.includes(e.date)),tot=list.filter(e=>e.tipo!=='vale').reduce((a,e)=>a+num(e.v),0),t=iso(new Date());
 return pg('Anotações','',blk('Prioridades da semana',[1,2,3].map(i=>chk(`wp-${k0}-${i}`)).join(''))+blk('Notas',ln('wn-'+k0,11))
-+blk('Hábitos da semana',hs.length?`<table class="ht"><tr><th></th>${INI.map(x=>`<th>${x}</th>`).join('')}</tr>${hs.map(([i,n])=>`<tr><td>${esc(n)}</td>${ds.map(d=>`<td><input type="checkbox" data-k="h-${d}-${i}" ${S.f[`h-${d}-${i}`]?'checked':''}></td>`).join('')}</tr>`).join('')}</table>`:`<p class="hint">Cadastre seus hábitos na página ${go(MID[w.m]+'-habitos','Hábitos do mês')}.</p>`)
-+blk('Gastos da semana',ledForm(ds.filter(d=>d>=(w.m<0?'2026-12':'2027')),ds.includes(t)?t:ds.find(d=>d>=(w.m<0?'2026-12':'2027')))+ledTable(list),list.length?'total sem vale '+brl(tot):''))}
++blk('Hábitos da semana',`<table class="ht"><tr><th></th>${INI.map(x=>`<th>${x}</th>`).join('')}</tr>${[0,1,2,3,4].map(i=>`<tr><td>${esc(ctn(w.m,i)||'hábito '+(i+1))}</td>${ds.map(d=>{const mi=d<'2027'?-1:+d.slice(5,7)-1,k=`ct-${mi}-${i}-${+d.slice(8)}`;return `<td><button class="dot" data-ct="${k}" style="background:${S.f[k]?CC[i]:'transparent'}" aria-label="${esc(ctn(w.m,i)||'hábito '+(i+1))}, ${d.slice(8)}/${d.slice(5,7)}"></button></td>`}).join('')}</tr>`).join('')}</table><p class="hint">Edite os nomes em ${go(MID[w.m]+'-habitos','Hábitos do mês')}.</p>`)+blk('Gastos da semana',ledForm(ds.filter(d=>d>=(w.m<0?'2026-12':'2027')),ds.includes(t)?t:ds.find(d=>d>=(w.m<0?'2026-12':'2027')))+ledTable(list),list.length?'total sem vale '+brl(tot):''))}
 /* tracker circular */
 const CC=['#f4c2cf','#bcd6ee','#f8e3a3','#c5e3c6','#d6c6ec'],CCN=['Rosa','Azul','Amarelo','Verde','Roxo'];
 const ctn=(m,i)=>F(`ctn-${m}-${i}`)||(m>0?ctn(m-1,i):'');
-function pCirc(m){const n=new Date(2027,m+1,0).getDate(),cx=300,cy=300,r0=118,w=28,R=r0+5*w,st=-90,step=300/31;
+function pCirc(m,T){const n=new Date(2027,m+1,0).getDate(),cx=300,cy=300,r0=118,w=28,R=r0+5*w,st=-90,step=300/31;
 const P=(r,a)=>{const t=a*Math.PI/180;return (cx+r*Math.cos(t)).toFixed(1)+' '+(cy+r*Math.sin(t)).toFixed(1)};
 let s='';for(let i=0;i<5;i++){const r2=R-i*w,r1=r2-w;for(let d=0;d<n;d++){const a1=st+d*step,a2=a1+step,k=`ct-${m}-${i}-${d+1}`;
 s+=`<path data-ct="${k}" stroke="#4b4038" stroke-width=".7" d="M${P(r2,a1)} A${r2} ${r2} 0 0 1 ${P(r2,a2)} L${P(r1,a2)} A${r1} ${r1} 0 0 0 ${P(r1,a1)}Z" fill="${S.f[k]?CC[i]:'rgba(255,255,255,.35)'}"><title>${esc(ctn(m,i)||'Hábito '+(i+1))}, dia ${d+1}</title></path>`}
 const x0=Math.max(18,cx-1.732*r1);s+=`<line x1="${x0.toFixed(1)}" y1="${cy-r1}" x2="${cx}" y2="${cy-r1}" stroke="#4b4038" stroke-width=".8"/><circle cx="${(x0+8).toFixed(1)}" cy="${cy-r1-9}" r="5" fill="${CC[i]}" stroke="#4b4038" stroke-width=".5"/><text x="${(x0+18).toFixed(1)}" y="${cy-r1-5}" font-size="13">${esc(ctn(m,i)||'hábito '+(i+1))}</text>`}
 for(let d=0;d<n;d++){const a=st+(d+.5)*step,[x,y]=P(R+16,a).split(' ');s+=`<text class="dl" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" transform="rotate(${(a+90).toFixed(1)} ${x} ${y})">${d+1}</text>`}
-return pg('Tracker circular',MES[m],`<svg class="circ" viewBox="0 0 600 600" role="img" aria-label="Tracker circular de ${MES[m]}">${s}</svg><p class="note">Toque no quadradinho do dia para colorir. Toque de novo para limpar.</p>`)}
-function pCircR(m){const n=new Date(2027,m+1,0).getDate();
-return pg('Meus 5 hábitos','',blk('Hábitos do mês',[0,1,2,3,4].map(i=>{let k=0;for(let d=1;d<=n;d++)if(S.f[`ct-${m}-${i}-${d}`])k++;
-return `<div class="leg"><i style="background:${CC[i]}" title="${CCN[i]}"></i><input class="line" data-k="ctn-${m}-${i}" value="${esc(F(`ctn-${m}-${i}`))}" placeholder="${esc(m>0?ctn(m-1,i):'')||'hábito '+(i+1)}"><span>${k} de ${n} dias</span><div class="bar"><i style="width:${k/n*100}%;background:${CC[i]};filter:saturate(1.6) brightness(.92)"></i></div></div>`}).join('')+'<p class="hint">Os nomes passam para o mês seguinte automaticamente.</p>')+blk('Anotações',ln('ctnota-'+m,10)))}
+return pg(T||'Tracker circular',MES[m],`<svg class="circ" viewBox="0 0 600 600" role="img" aria-label="Tracker circular de ${MES[m]}">${s}</svg><p class="note">Toque no quadradinho do dia para colorir. Toque de novo para limpar.</p>`)}
+function legHab(m){const n=new Date(2027,m+1,0).getDate();
+return blk('Meus 5 hábitos',[0,1,2,3,4].map(i=>{let k=0;for(let d=1;d<=n;d++)if(S.f[`ct-${m}-${i}-${d}`])k++;
+return `<div class="leg"><i style="background:${CC[i]}" title="${CCN[i]}"></i><input class="line" data-k="ctn-${m}-${i}" value="${esc(F(`ctn-${m}-${i}`))}" placeholder="${esc(m>0?ctn(m-1,i):'')||'hábito '+(i+1)}"><span>${k} de ${n} dias</span><div class="bar"><i style="width:${k/n*100}%;background:${CC[i]};filter:saturate(1.6) brightness(.92)"></i></div></div>`}).join('')+'<p class="hint">Os nomes passam para o mês seguinte automaticamente. As marcações aparecem também nas semanas e na aba Tracker circular.</p>')}
+const pCircR=m=>pg('Meus 5 hábitos','',legHab(m)+blk('Anotações',ln('ctnota-'+m,10)));
 
 const pNotas=()=>pg('Notas','',ln('notas-1',24));
 const pNotas2=()=>pg('','',ln('notas-2',25));
