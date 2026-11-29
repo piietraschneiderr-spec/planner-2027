@@ -178,7 +178,6 @@ if(!S||!S.f)S=seed();
 const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* sincronizacao entre aparelhos (banco de dados da conta) */
 if(!S._dt)S._dt={};
-{let mv=false;for(const k of Object.keys(S.f))if(k.startsWith('mc-')){const d='d-'+k.slice(3),a=String(S.f[d]||'').trim(),b=String(S.f[k]||'').trim();if(b&&a!==b&&!a.includes(b))S.f[d]=a?a+'\n'+b:b;delete S.f[k];mv=true}if(mv)setTimeout(()=>save(),0)}
 let SY=null,pushT=null,busy=false,dirty=false,pend=false;const last={};
 const SYT={login:'Entre com sua conta Google para sincronizar entre aparelhos',ok:'Sincronizado na sua conta',saving:'Salvando...',local:'Salvo só neste aparelho',offline:'Sem conexão: salvo neste aparelho, sincroniza ao voltar',err:'Não foi possível sincronizar agora'};
 const status=k=>{const e=document.getElementById('sync');if(e)e.textContent=SYT[k]||''};
@@ -273,7 +272,7 @@ return pg('Balanço do ano','2027',blk('Mês a mês',`<div class="scroll"><table
 const pFinNotas=()=>pg('Anotações financeiras','',blk('Ideias, cortes e decisões',ln('fin-notas',22)));
 
 /* mes */
-function pAbre(m){const f=new Date(2027,m,1),off=(f.getDay()+6)%7,n=new Date(2027,m+1,0).getDate();let c=INI.map((x,i)=>`<div class="hd">${DS[i].slice(0,3)}</div>`).join('');for(let i=0;i<off;i++)c+='<div class="c o"></div>';for(let d=1;d<=n;d++){const k=`${ym(m)}-${pad(d)}`;c+=`<div class="c"><b>${d}</b>${FER[k]?`<em>${FER[k]}</em>`:''}<textarea data-k="d-${k}" aria-label="${d} de ${MES[m]}">${esc(F('d-'+k))}</textarea></div>`}const rest=(7-(off+n)%7)%7;for(let i=0;i<rest;i++)c+='<div class="c o"></div>';
+function pAbre(m){const f=new Date(2027,m,1),off=(f.getDay()+6)%7,n=new Date(2027,m+1,0).getDate();let c=INI.map((x,i)=>`<div class="hd">${DS[i].slice(0,3)}</div>`).join('');for(let i=0;i<off;i++)c+='<div class="c o"></div>';for(let d=1;d<=n;d++){const k=`${ym(m)}-${pad(d)}`;c+=`<div class="c"><b>${d}</b>${FER[k]?`<em>${FER[k]}</em>`:''}<textarea data-k="mc-${k}" aria-label="${d} de ${MES[m]}">${esc(F('mc-'+k))}</textarea></div>`}const rest=(7-(off+n)%7)%7;for(let i=0;i<rest;i++)c+='<div class="c o"></div>';
 return pg(`<span style="text-transform:capitalize">${MES[m]}</span>`,'visão mensal',`<div class="cal">${c}</div>`)}
 const pAbreR=m=>pg('Planejamento do mês','',blk('Foco do mês',`<input class="line" data-k="foco-${m}" value="${esc(F('foco-'+m))}" placeholder="o que mais importa este mês" style="font:600 22px var(--serif)">`)+blk('Prioridades',[1,2,3,4,5].map(i=>chk(`pri-${m}-${i}`)).join(''))+blk('Compromissos e datas',ln('comp-'+m,7))+blk('Semanas deste mês',`<div class="idx">${weeksOf(m).map((w,i)=>go(`${MID[m]}-s${i+1}`,`<span>Semana ${w.n}</span><span>${pad(w.s.getDate())}/${pad(w.s.getMonth()+1)} a ${pad(w.days[6].getDate())}/${pad(w.days[6].getMonth()+1)} ›</span>`)).join('')}</div>`));
 function catTable(m,t,title){const L=S.cats.filter(c=>c.t===t);let P=0,R=0;const rows=L.map(c=>{const p=plan(m,c),r=sumT(m,'debito',c.n);P+=p;R+=r;return `<tr><td>${esc(c.n)}</td><td>${inp(`p-${m}-${c.id}`,brl(p),'n')}</td><td class="r">${brl(r)}</td><td class="r ${cls(p-r)}">${brl(p-r)}</td></tr>`}).join('');
