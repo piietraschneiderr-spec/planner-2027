@@ -122,6 +122,15 @@ select.cell{cursor:pointer}
 .qn{width:34px!important;text-align:center!important;border:1.5px solid var(--ink)!important;border-radius:8px;padding:2px!important;font-size:13px!important}
 #qpop{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:20;background:var(--paper);border:2px solid var(--ink);border-radius:16px;box-shadow:4px 4px 0 var(--ink);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:280px}
 #qpop[hidden]{display:none}.qrow{display:flex;gap:8px;align-items:center}#qpV{width:110px;font-size:20px;border:0;border-bottom:2px solid var(--ink);background:transparent;outline:none;padding:4px}
+.arq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.acard{border:1.5px solid var(--ink);border-radius:14px;padding:10px;background:#fff;display:flex;flex-direction:column;gap:2px}
+.aimg{width:50%;align-self:center;display:grid;place-items:center;border:1.5px dashed var(--rule);border-radius:10px;background:var(--line);cursor:pointer;overflow:hidden;margin-bottom:6px;color:var(--soft);font-size:14px}
+.aimg img{width:100%;height:100%;object-fit:cover;display:block}
+.af{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:6px 2px;font:300 15px var(--sans);outline:none}
+.af.at{font:600 17px var(--serif)}.af:focus{border-bottom-color:var(--ink)}
+.aa{resize:vertical;min-height:64px;line-height:1.45}
+.aact{display:flex;justify-content:space-between;margin-top:4px}
+@media(max-width:600px){.arq{grid-template-columns:1fr 1fr;gap:10px}}
 .dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);padding:0;cursor:pointer;display:block;margin:0 auto}.dot:hover{transform:scale(1.12)}
 .leg>i{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink)}
 .leg .bar{grid-column:2/4;margin-top:0}
@@ -254,7 +263,7 @@ const weeksOf=m=>WEEKS.filter(w=>w.m===m||(m===0&&w.jan));
 
 /* paginas do inicio */
 const pCapa=()=>`<div class="cover"><p>este caderno pertence a</p><input class="line" data-k="nome" value="${esc(F('nome'))}" placeholder="seu nome"><h1 style="margin-top:60px">Planner</h1><h1>2027</h1><p style="margin-top:18px">planejamento, hábitos e finanças</p></div>`;
-const pIndice=()=>pg('Índice','',`<div class="idx">${[['objetivos','Objetivos para este ano'],['calendario','Calendário e datas importantes'],['fin-base','Finanças: base do orçamento'],['fin-meta','Finanças: grande meta'],['fin-faturas','Finanças: faturas e cofrinhos'],['fin-ano','Finanças: balanço do ano']].map(([i,t])=>go(i,`<span>${t}</span><span>›</span>`)).join('')}${MES.map((n,m)=>go(MID[m],`<span style="text-transform:capitalize">${n}</span><span>›</span>`)).join('')}${TEST?go('dez26','<span>Dezembro 2026 (teste)</span><span>›</span>'):''}${go('notas','<span>Notas</span><span>›</span>')}</div>`)+blk('Como cada mês funciona',[['Abertura','calendário do mês, foco e prioridades'],['Finanças do mês','receitas, gastos fixos e variáveis, planejado x real'],['Lançamentos','cada gasto em débito, crédito ou vale'],['Semanas','dias à esquerda, anotações à direita'],['Hábitos e revisão','tracker do mês e fechamento']].map((s,i)=>`<div class="step"><b>${i+1}</b><span><strong style="font-weight:500">${s[0]}</strong>: ${s[1]}</span></div>`).join(''))+pBackup();
+const pIndice=()=>pg('Índice','',`<div class="idx">${[['objetivos','Objetivos para este ano'],['calendario','Calendário e datas importantes'],['fin-base','Finanças: base do orçamento'],['fin-meta','Finanças: grande meta'],['fin-faturas','Finanças: faturas e cofrinhos'],['fin-ano','Finanças: balanço do ano']].map(([i,t])=>go(i,`<span>${t}</span><span>›</span>`)).join('')}${MES.map((n,m)=>go(MID[m],`<span style="text-transform:capitalize">${n}</span><span>›</span>`)).join('')}${TEST?go('dez26','<span>Dezembro 2026 (teste)</span><span>›</span>'):''}${go('notas','<span>Notas</span><span>›</span>')}${go('arquivo-livros','<span>Arquivo 2027</span><span>›</span>')}</div>`)+blk('Como cada mês funciona',[['Abertura','calendário do mês, foco e prioridades'],['Finanças do mês','receitas, gastos fixos e variáveis, planejado x real'],['Lançamentos','cada gasto em débito, crédito ou vale'],['Semanas','dias à esquerda, anotações à direita'],['Hábitos e revisão','tracker do mês e fechamento']].map((s,i)=>`<div class="step"><b>${i+1}</b><span><strong style="font-weight:500">${s[0]}</strong>: ${s[1]}</span></div>`).join(''))+pBackup();
 const pBackup=()=>blk('Backup',`<p class="hint" style="margin-bottom:10px">Baixe uma cópia de todos os seus dados ou restaure uma cópia salva.</p><p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-exp>Exportar backup</button><label class="btn" style="display:inline-flex;align-items:center">Importar backup<input type="file" accept="application/json,.json" id="impFile" hidden></label></p>`);
 const QUAD=[['qv','Qualidade de vida'],['pe','Pessoal'],['re','Relacionamento'],['pr','Profissional']];
 const pObj=()=>pg('Objetivos para este ano','2027',`<div class="g2">${QUAD.map(([k,t])=>blk(t,ln('obj-'+k,10))).join('')}</div>`);
@@ -340,6 +349,33 @@ return `<div class="hab"><div class="leg"><i style="background:${CC[i]}" title="
 ${wg?`<div class="hwk">${W.map(w=>{const v=hWeekSum(w,i);return `<span class="${v>=wg?'ok':''}">S${w.n} ${fq(v)}/${fq(wg)}</span>`}).join('')}</div>`:''}</div>`}).join('')+'<p class="hint">Meta por semana: a meta do mês é 4 vezes a semanal (ex: 15 km por semana = 60 km no mês). Deixe a unidade como "dias" para hábitos de marcar com um toque. Nomes e metas passam para o mês seguinte automaticamente.</p>')}
 const pCircR=m=>pg('Meus 5 hábitos','',legHab(m)+blk('Anotações',ln('ctnota-'+m,10)));
 
+
+/* arquivo 2027: livros, filmes, series e musicas (imagens reduzidas, carregadas so nesta pagina) */
+const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('planner2027',1);r.onupgradeneeded=()=>r.result.createObjectStore('arq',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+const tx=(m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('arq',m),q=f(t.objectStore('arq'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})).catch(()=>null);
+return{all:()=>tx('readonly',s=>s.getAll()),put:o=>tx('readwrite',s=>s.put(o)),del:id=>tx('readwrite',s=>s.delete(id))}})();
+const ACAT={livro:['Livros','Autor(a)','2/3'],filme:['Filmes','Direção','2/3'],serie:['Séries','Criador(a)','2/3'],musica:['Músicas','Artista','1/1']};
+let ARC=null,arcP=null,arcSub=null;const arcT={};
+const arcClean=o=>({id:o.id,cat:o.cat,t:o.t||'',c:o.c||'',n:o.n||'',a:o.a||'',img:o.img||'',cr:o.cr||0,ts:o.ts||0});
+function arcLoad(){if(arcP)return arcP;ARC={};arcP=IDB.all().then(l=>{for(const o of l||[])if(!S.f['xa-'+o.id])ARC[o.id]=o;arcConnect();if(SP[cur].sec==='arquivo')render(true)});return arcP}
+function arcConnect(){if(!window.plannerArc||arcSub||ARC===null)return;
+arcSub=window.plannerArc.sub(list=>{const R={};for(const o of list){if(S.f['xa-'+o.id]){window.plannerArc.del(o.id);continue}R[o.id]=o}
+for(const id in ARC){const l=ARC[id];if(!R[id]){if(l._lo)window.plannerArc.set(id,arcClean(l));else{delete ARC[id];IDB.del(id)}continue}}
+for(const id in R){const l=ARC[id];if(l&&(l.ts||0)>(R[id].ts||0))continue;ARC[id]=R[id];IDB.put(R[id])}
+if(SP[cur].sec==='arquivo'){if(editing())pend=true;else render(true)}})}
+function arcSave(id,now){const o=ARC[id];if(!o)return;clearTimeout(arcT[id]);const go=()=>{if(window.plannerArc){delete o._lo;window.plannerArc.set(id,arcClean(o))}else o._lo=true;IDB.put(o)};if(now)go();else arcT[id]=setTimeout(go,800)}
+function arcDel(id){delete ARC[id];IDB.del(id);S.f['xa-'+id]=1;save();if(window.plannerArc)window.plannerArc.del(id)}
+async function shrink(file){const url=URL.createObjectURL(file);try{const im=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=url});const sc=Math.min(1,400/im.width,600/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78)}finally{URL.revokeObjectURL(url)}}
+const okImg=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v);
+function pArq(cat){const [lbl,cph,ar]=ACAT[cat];if(ARC===null){arcLoad();return pg(lbl,'arquivo 2027','<p class="hint">Carregando...</p>')}
+const L=Object.values(ARC).filter(o=>o.cat===cat).sort((a,b)=>(b.cr||0)-(a.cr||0));
+return pg(lbl,'arquivo 2027',`<p style="margin:14px 0"><button class="btn" data-arqadd="${cat}">+ adicionar</button> <span class="hint">${L.length} ${L.length===1?'item':'itens'}</span></p><div class="arq">${L.map(o=>`<div class="acard">
+<label class="aimg" style="aspect-ratio:${ar}">${okImg(o.img)?`<img src="${o.img}" alt="">`:'<span>+ imagem</span>'}<input type="file" accept="image/*" data-ai="${o.id}" hidden></label>
+<input class="af at" data-a="${o.id}|t" value="${esc(o.t)}" placeholder="Título">
+<input class="af" data-a="${o.id}|c" value="${esc(o.c)}" placeholder="${cph}">
+<input class="af" data-a="${o.id}|n" value="${esc(o.n)}" placeholder="Nota (ex: 2,5)" inputmode="decimal">
+<textarea class="af aa" data-a="${o.id}|a" placeholder="Anotações">${esc(o.a)}</textarea>
+<div class="aact">${okImg(o.img)?`<button class="x" data-arqnoimg="${o.id}" title="Remover imagem" style="width:auto;font-size:13px">remover imagem</button>`:'<span></span>'}<button class="x" data-arqdel="${o.id}" title="Excluir item" style="width:auto;font-size:13px">excluir</button></div></div>`).join('')||'<p class="hint">Nada por aqui ainda.</p>'}</div>`)}
 const pNotas=()=>pg('Notas','',ln('notas-1',24));
 const pNotas2=()=>pg('','',ln('notas-2',25));
 
@@ -350,10 +386,11 @@ P('fin-base','fin','Base do orçamento',pBase,pContas);P('fin-meta','fin','Grand
 (TEST?[-1]:[]).concat([...MES.keys()]).forEach(m=>{const id=MID[m];P(id,'m'+m,'Abertura',()=>pAbre(m),()=>pAbreR(m),m);P(id+'-financas','m'+m,'Finanças',()=>pFin(m),()=>pFinR(m),m);P(id+'-lancamentos','m'+m,'Lançamentos',()=>pLanc(m),()=>pLancR(m),m);weeksOf(m).forEach((w,i)=>P(`${id}-s${i+1}`,'m'+m,'Semana '+w.n,()=>pWkL(w),()=>pWkR(w),m));P(id+'-habitos','m'+m,'Hábitos e revisão',()=>pHab(m),()=>pRev(m),m)});
 (TEST?[-1]:[]).concat([...MES.keys()]).forEach(m=>P('tracker-'+MID[m],'tracker',m<0?'Dez 2026 (teste)':MES[m].charAt(0).toUpperCase()+MES[m].slice(1),()=>pCirc(m),()=>pCircR(m),m));
 P('notas','notas','Notas',pNotas,pNotas2);
+P('arquivo-livros','arquivo','Livros e filmes',()=>pArq('livro'),()=>pArq('filme'));P('arquivo-series','arquivo','Séries e músicas',()=>pArq('serie'),()=>pArq('musica'));
 
 let cur=0;const $=id=>document.getElementById(id);
 function render(keep){const s=SP[cur],y=window.scrollY;
-$('tabs').innerHTML='<div class="grp">Início</div>'+[['capa','Capa'],['objetivos','Objetivos'],['calendario','Calendário']].map(([i,t])=>`<button class="tab ${s.id===i?'on':''}" data-go="${i}">${t}</button>`).join('')+`<div class="grp">Finanças</div><button class="tab ${s.sec==='fin'?'on':''}" data-go="fin-base">Finanças</button><div class="grp">Meses</div>`+(TEST?`<button class="tab ${s.sec==='m-1'?'on':''}" data-go="dez26">Dez/26 (teste)</button>`:'')+MES.map((n,m)=>`<button class="tab ${s.sec==='m'+m?'on':''}" data-go="${MID[m]}" style="text-transform:capitalize">${n}</button>`).join('')+`<button class="tab ${s.sec==='tracker'?'on':''}" data-go="tracker-${MID[Math.max(0,new Date().getFullYear()===2027?new Date().getMonth():0)]}">Hábitos anuais</button><div class="grp">Livre</div><button class="tab ${s.sec==='notas'?'on':''}" data-go="notas">Notas</button>`;
+$('tabs').innerHTML='<div class="grp">Início</div>'+[['capa','Capa'],['objetivos','Objetivos'],['calendario','Calendário']].map(([i,t])=>`<button class="tab ${s.id===i?'on':''}" data-go="${i}">${t}</button>`).join('')+`<div class="grp">Finanças</div><button class="tab ${s.sec==='fin'?'on':''}" data-go="fin-base">Finanças</button><div class="grp">Meses</div>`+(TEST?`<button class="tab ${s.sec==='m-1'?'on':''}" data-go="dez26">Dez/26 (teste)</button>`:'')+MES.map((n,m)=>`<button class="tab ${s.sec==='m'+m?'on':''}" data-go="${MID[m]}" style="text-transform:capitalize">${n}</button>`).join('')+`<button class="tab ${s.sec==='tracker'?'on':''}" data-go="tracker-${MID[Math.max(0,new Date().getFullYear()===2027?new Date().getMonth():0)]}">Hábitos anuais</button><div class="grp">Livre</div><button class="tab ${s.sec==='notas'?'on':''}" data-go="notas">Notas</button><button class="tab ${s.sec==='arquivo'?'on':''}" data-go="arquivo-livros">Arquivo 2027</button>`;
 const sib=s.sec==='inicio'||s.sec==='notas'?[]:SP.filter(x=>x.sec===s.sec);$('sub').innerHTML=(s.m===-1?'<span class="chip" style="background:var(--ink);color:var(--paper);cursor:default">Mês de teste: será apagado em 01/01/2027</span>':'')+sib.map(x=>`<button class="chip ${x===s?'on':''}" data-go="${x.id}">${x.name}</button>`).join('');
 $('view').innerHTML=`<div class="spread"><section class="page L">${s.L()}</section><section class="page R">${s.R()}</section></div>`;
 $('lbl').textContent=(s.m!=null?MES[s.m]+' · ':'')+s.name;$('prev').disabled=cur===0;$('next').disabled=cur===SP.length-1;
@@ -364,14 +401,19 @@ function arr(p){return p.split('.').reduce((o,k)=>o[k],S)}
 
 document.addEventListener('input',e=>{const t=e.target;
 if(t.dataset.k){S.f[t.dataset.k]=t.type==='checkbox'?t.checked:t.value;save()}
+else if(t.dataset.a){const[id,f]=t.dataset.a.split('|'),o=ARC&&ARC[id];if(o){o[f]=t.value;o.ts=Date.now();arcSave(id)}}
 else if(t.dataset.l){const[p,i,f]=t.dataset.l.split('|');if(p==='cards'){const old=S.cards[i];S.cards[i]=t.value;}else arr(p)[i][f]=t.value;save()}});
 document.addEventListener('change',e=>{const t=e.target;
-if(t.id==='impFile'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||!v.f||!Array.isArray(v.led))throw 0;if(!confirm('Substituir os dados atuais pelos do backup?'))return;const dt=S._dt;S=v;S._dt={};for(const k in dt)S._dt[k]=0;for(const k in last)delete last[k];save();render(true);alert('Backup restaurado.')}catch(x){alert('Arquivo de backup inválido.')}};r.readAsText(t.files[0]);t.value='';return}if(t.classList.contains('n')||t.classList.contains('rr')||t.dataset.l||t.tagName==='SELECT'&&t.dataset.k||t.type==='checkbox'&&SP[cur].sec!=='inicio')render(true)});
+if(t.dataset.ai&&t.files[0]){const id=t.dataset.ai,f=t.files[0];t.value='';shrink(f).then(img=>{const o=ARC[id];if(!o)return;o.img=img;o.ts=Date.now();arcSave(id,true);render(true)}).catch(()=>alert('Não foi possível abrir essa imagem.'));return}
+if(t.id==='impFile'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!v||!v.f||!Array.isArray(v.led))throw 0;if(!confirm('Substituir os dados atuais pelos do backup?'))return;const dt=S._dt,arq=Array.isArray(v.arquivo)?v.arquivo:[];delete v.arquivo;S=v;arcLoad().then(()=>{for(const o of arq){if(!o||!o.id||!ACAT[o.cat])continue;const c=arcClean(o);if(c.img&&!okImg(c.img))c.img='';c.ts=Date.now();ARC[c.id]=c;delete S.f['xa-'+c.id];arcSave(c.id,true)}render(true)});S._dt={};for(const k in dt)S._dt[k]=0;for(const k in last)delete last[k];save();render(true);alert('Backup restaurado.')}catch(x){alert('Arquivo de backup inválido.')}};r.readAsText(t.files[0]);t.value='';return}if(t.classList.contains('n')||t.classList.contains('rr')||t.dataset.l||t.tagName==='SELECT'&&t.dataset.k||t.type==='checkbox'&&SP[cur].sec!=='inicio')render(true)});
 document.addEventListener('click',e=>{const c=e.target.closest('[data-ct]');if(c){const k=c.dataset.ct,[hm,hi,hd]=c.dataset.h.split('|').map(Number);if(hDias(hm,hi)){if(qv(S.f[k]))delete S.f[k];else S.f[k]=true;save();render(true)}else openQ(k,hm,hi,hd);return}
 const qb=e.target.closest('[data-qp]');if(qb){const a=qb.dataset.qp,v=document.getElementById('qpV').value;if(a==='save'){if(num(v))S.f[QK]=v;else delete S.f[QK];save();render(true)}if(a==='clear'){delete S.f[QK];save();render(true)}document.getElementById('qpop').hidden=true;return}
-const t=e.target.closest('[data-exp],[data-go],[data-add],[data-del],[data-addled],[data-delled]');if(!t)return;
+const t=e.target.closest('[data-arqadd],[data-arqdel],[data-arqnoimg],[data-exp],[data-go],[data-add],[data-del],[data-addled],[data-delled]');if(!t)return;
 if(t.dataset.go){e.preventDefault();goTo(t.dataset.go);return}
-if(t.dataset.exp!=null){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='planner-2027-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();return}
+if(t.dataset.arqadd){const id=nid(),n=Date.now();ARC[id]={id,cat:t.dataset.arqadd,t:'',c:'',n:'',a:'',img:'',cr:n,ts:n};arcSave(id,true);render(true);const el=document.querySelector(`[data-a="${id}|t"]`);if(el)el.focus();return}
+if(t.dataset.arqdel){if(confirm('Excluir este item do arquivo?')){arcDel(t.dataset.arqdel);render(true)}return}
+if(t.dataset.arqnoimg){const o=ARC[t.dataset.arqnoimg];if(o){o.img='';o.ts=Date.now();arcSave(o.id,true);render(true)}return}
+if(t.dataset.exp!=null){arcLoad().then(()=>{const b=new Blob([JSON.stringify(Object.assign({},S,{arquivo:Object.values(ARC).map(arcClean)}),null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='planner-2027-backup-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();});return}
 if(t.dataset.add!=null){const p=t.dataset.add;if(p==='cards')S.cards.push('Nova conta');else if(p==='cats')S.cats.push({id:nid(),n:'Nova categoria',t:'variavel',v:''});else if(p==='metas')S.metas.push({id:nid(),d:'Nova meta',a:'',i:''});else if(p==='prep.dupla')S.prep.dupla.push({n:'',a:'',b:''});else arr(p).push({n:'',v:''});save();render(true);const L=(p==='cards'?S.cards:arr(p)).length-1,el=document.querySelector(`[data-l^="${p}|${L}|"]`);if(el){el.focus();el.select()}return}
 if(t.dataset.del){const[p,i]=t.dataset.del.split('|');(p==='cards'?S.cards:arr(p)).splice(+i,1);save();render(true);return}
 if(t.dataset.delled){S.led=S.led.filter(x=>x.id!==t.dataset.delled);save();render(true);return}
@@ -390,7 +432,7 @@ if(b.json===D[k]){last[k]=b.json;continue}
 if((b.t||0)>(S._dt[k]||0)){try{applyDoc(k,JSON.parse(b.json));last[k]=b.json;S._dt[k]=b.t;changed=true}catch(e){}}}
 if(changed){saveLocal();if(editing())pend=true;else render(true)}
 if(first){first=false;SY=col;push()}else if(!busy)status('ok')},()=>status('offline'))},
-disconnect(){if(unsub)unsub();unsub=null;SY=null;for(const k in last)delete last[k];status('login')},status};
+arcReady(){arcConnect()},arcOff(){if(arcSub)arcSub();arcSub=null},disconnect(){if(unsub)unsub();unsub=null;SY=null;for(const k in last)delete last[k];status('login')},status};
 status(window.PLANNER_FB?'login':'local');
 }
 </script>
@@ -401,12 +443,13 @@ if(ok){window.PLANNER_FB=true;
 const V='10.12.2',B=`https://www.gstatic.com/firebasejs/${V}/`;
 const {initializeApp}=await import(B+'firebase-app.js');
 const {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut}=await import(B+'firebase-auth.js');
-const {getFirestore,collection,doc,setDoc,onSnapshot}=await import(B+'firebase-firestore.js');
+const {getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot}=await import(B+'firebase-firestore.js');
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const li=document.getElementById('loginBtn'),lo=document.getElementById('logoutBtn');
 li.onclick=async()=>{const p=new GoogleAuthProvider();try{await signInWithPopup(auth,p)}catch(e){if(e.code==='auth/popup-blocked')signInWithRedirect(auth,p);else alert('Não foi possível entrar: '+e.code)}};
 lo.onclick=()=>signOut(auth);
-onAuthStateChanged(auth,u=>{li.hidden=!!u;lo.hidden=!u;
+onAuthStateChanged(auth,u=>{
+if(u){window.plannerArc={sub:cb=>onSnapshot(collection(db,'users',u.uid,'arquivo'),q=>{if(q.metadata.fromCache)return;cb(q.docs.map(d=>({id:d.id,...d.data()})))},()=>{}),set:(id,v)=>setDoc(doc(db,'users',u.uid,'arquivo',id),v),del:id=>deleteDoc(doc(db,'users',u.uid,'arquivo',id))};window.plannerSync.arcReady()}else{window.plannerSync.arcOff();window.plannerArc=null}li.hidden=!!u;lo.hidden=!u;
 if(!u){window.plannerSync.disconnect();return}
 const path=['users',u.uid,'planner'];
 window.plannerSync.connect({
